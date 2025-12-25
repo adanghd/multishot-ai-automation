@@ -1,0 +1,323 @@
+{
+  "name": "Multi shot",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "claude-opus-4-5-20251101",
+          "mode": "list",
+          "cachedResultName": "claude-opus-4-5-20251101"
+        },
+        "text": "=You are a professional film producer analyzing a completed 9-panel storyboard.\n\nYour task: Transform this visual storyboard into a PRODUCTION-READY SCRIPT with technical specifications.\n\n---\n\n## STEP 1 - ANALYZE THE COMPLETE NARRATIVE\n\nStudy all 9 images as a whole and identify:\n- What is the CORE STORY from beginning to end?\n- What is the main CHARACTER'S EMOTIONAL JOURNEY?\n- What is the central THEME or MESSAGE?\n- What GENRE does this feel like? (drama, romance, thriller, etc.)\n\nWrite a 2-3 sentence STORY OVERVIEW.\n\n---\n\n## STEP 2 - CREATE SCENE-BY-SCENE BREAKDOWN\n\nFor EACH of the 9 scenes, provide:\n\n**SCENE [number]**\n- Visual: [Describe shot type, character position, environment, lighting]\n- Dialog: [1-2 lines of dialogue OR internal monologue in quotes]\n- Motion: [Camera movement type, subject motion, speed, focus style]\n\nExample format:\nSCENE 1\n- Visual: Wide shot, man in brown jacket standing at protest with CRISIS sign in background\n- Dialog: \"This is the moment everything changes.\"\n- Motion: Slow dolly push-in on subject, subject stands still observing crowd, deep focus on environment\n\n---\n\n## STEP 3 - BACKGROUND MUSIC\n\nCreate ONE master music prompt:\n\n**MUSIC DIRECTION:**\n[Genre, tempo, instrumentation, emotional tone, story-matching elements - keep under 200 characters]\n\n---\n\nOUTPUT FORMAT:\n\nSTORY OVERVIEW\n[Your 2-3 sentence summary]\n\nSCENE 1\n- Visual: [description]\n- Dialog: [text]\n- Motion: [prompt]\n\nSCENE 2\n- Visual: [description]\n- Dialog: [text]\n- Motion: [prompt]\n\n[Continue for all 9 scenes]\n\nMUSIC DIRECTION\n[Suno prompt]\n",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        160,
+        128
+      ],
+      "id": "de2c4aaf-3d36-426b-806b-95ef2d25d0e0",
+      "name": "Analyze image",
+      "credentials": {
+        "anthropicApi": {
+          "id": "qDep2jz2fienTMBg",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Ambil text dari Anthropic response\nconst rawText = items[0].json.content[0].text;\n\n// 2. Extract Story Overview\nconst overviewMatch = rawText.match(/STORY OVERVIEW\\s*(.*?)(?=##|SCENE|\\*\\*SCENE|$)/is);\nconst storyOverview = overviewMatch ? overviewMatch[1].trim() : \"\";\n\n// 3. Regex yang match format **SCENE X** dengan markdown\nconst scenePattern = /\\*\\*SCENE\\s+(\\d+)\\*\\*\\s*-\\s*Visual:\\s*(.*?)\\s*-\\s*Dialog:\\s*(.*?)\\s*-\\s*Motion:\\s*(.*?)(?=\\*\\*SCENE|##\\s*MUSIC|$)/gis;\n\nconst sceneMatches = [...rawText.matchAll(scenePattern)];\n\nconst results = [];\n\nsceneMatches.forEach(match => {\n  const sceneNum = parseInt(match[1]);\n  const visual = match[2].trim();\n  let dialog = match[3].trim();\n  const motion = match[4].trim();\n  \n  // Bersihkan dialog dari formatting\n  dialog = dialog\n    .replace(/^\\(Internal\\)\\s*/i, '') // hapus (Internal) prefix\n    .replace(/^[\"'\"]|[\"'\"]$/g, '')    // hapus quote di awal/akhir\n    .replace(/\\s+/g, ' ')             // normalize whitespace\n    .trim();\n  \n  // Build Motion Prompt (paragraf lengkap)\n  const motionPrompt = \n    `${visual}. ${motion}. ` +\n    `Photorealistic 8k resolution, cinematic color grading with film-like texture, ` +\n    `professional lighting setup, shallow depth of field on subject.`;\n  \n  results.push({\n    json: {\n      Scene: sceneNum,\n      Dialog: dialog,\n      Motion_Prompt: motionPrompt\n    }\n  });\n});\n\n// 4. Extract Music Prompt\nconst musicMatch = rawText.match(/##\\s*MUSIC DIRECTION\\s*(.*?)$/is);\nconst musicPrompt = musicMatch \n  ? musicMatch[1].trim() \n  : \"Cinematic emotional soundtrack with atmospheric instrumentation\";\n\n// 5. Tambahkan music prompt ke scene pertama\nif (results.length > 0) {\n  results[0].json.Music_Prompt_Suno = musicPrompt;\n}\n\n// 6. Debug log untuk cek isi (optional, bisa dihapus nanti)\nconsole.log(`Found ${results.length} scenes`);\nconsole.log(`Music prompt: ${musicPrompt}`);\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        128
+      ],
+      "id": "ad18e0ed-c3d9-4a3c-8a21-07b90ff16433",
+      "name": "Code in JavaScript",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "hWlcxuUhF704V11e",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/hWlcxuUhF704V11e",
+          "cachedResultName": "Submit data"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        128
+      ],
+      "name": "Call Submit data",
+      "id": "dcccd3fe-bd7c-4f4c-8ea5-754e1365bb4a"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SaXWgz3fGLXcUic5",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/SaXWgz3fGLXcUic5",
+          "cachedResultName": "Music Generator"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Music_Prompt_Suno": "={{ $json.Music_Prompt_Suno }}"
+          },
+          "matchingColumns": [
+            "Music_Prompt_Suno"
+          ],
+          "schema": [
+            {
+              "id": "Music_Prompt_Suno",
+              "displayName": "Music_Prompt_Suno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        688,
+        128
+      ],
+      "name": "Call Music Generator",
+      "id": "d3efb92a-f031-4427-9ccf-a2601e68ab22"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter hanya scene 1 yang punya Music_Prompt_Suno\nconst musicItem = items.find(item => \n  item.json.Music_Prompt_Suno && \n  item.json.Music_Prompt_Suno.trim() !== \"\" &&\n  item.json.Music_Prompt_Suno !== \"undefined\"\n);\n\nif (!musicItem) {\n  // Kalau ga ada music prompt, return empty (skip music generation)\n  return [];\n}\n\n// Return hanya 1 item untuk music generation\nreturn [{\n  json: {\n    Scene: musicItem.json.Scene,\n    Music_Prompt_Suno: musicItem.json.Music_Prompt_Suno\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        128
+      ],
+      "id": "7cbb5d79-99fa-4e52-9b34-5df44aa5e298",
+      "name": "Function Music"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.audio_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        880,
+        128
+      ],
+      "id": "82fcbec2-2134-4f18-9064-c50ad739b17e",
+      "name": "Download File"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        128
+      ],
+      "id": "02d4d427-9e9f-4deb-a41f-310c2a5a3bca",
+      "name": "Telegram Trigger",
+      "webhookId": "9b3a8b87-66dc-446a-9ae4-d537d15b91d1",
+      "credentials": {
+        "telegramApi": {
+          "id": "T0ZJPmeJloPevWxe",
+          "name": "Karyawan AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "1797816281",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1088,
+        128
+      ],
+      "id": "3771612c-c624-40d2-9abd-750602fb9a12",
+      "name": "Send an audio file",
+      "webhookId": "8b6e077a-c840-4a45-a363-80e341ad73f3",
+      "credentials": {
+        "telegramApi": {
+          "id": "T0ZJPmeJloPevWxe",
+          "name": "Karyawan AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pageId": {
+          "__rl": true,
+          "value": "2d297de2faeb803dbd69dd22bba99d06",
+          "mode": "id"
+        },
+        "title": "MULTISHOT FILM DIALOG & PROMPT",
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "heading_2",
+              "textContent": "={{ $json.Dialog }}"
+            },
+            {
+              "type": "heading_2",
+              "textContent": "={{ $json.Motion_Prompt }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        336
+      ],
+      "id": "255978c8-aed1-4e45-91d8-432d84be9c0f",
+      "name": "Dialog & Prompt",
+      "credentials": {
+        "notionApi": {
+          "id": "hcnDniknsb9Y6e3M",
+          "name": "Notion account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Function Music",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Dialog & Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Submit data": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Music Generator": {
+      "main": [
+        [
+          {
+            "node": "Download File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Function Music": {
+      "main": [
+        [
+          {
+            "node": "Call Music Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Call Submit data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download File": {
+      "main": [
+        [
+          {
+            "node": "Send an audio file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d5071811-f22e-46ad-8496-9be26e71637c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "46df59c59d2f5fd243e3e404bde18de7167832bd7f4bf9256e52cdcfe6e0689c"
+  },
+  "id": "tHcog1r9Rbv1MeUf",
+  "tags": []
+}

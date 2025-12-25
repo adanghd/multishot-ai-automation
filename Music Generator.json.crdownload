@@ -1,0 +1,274 @@
+{
+  "name": "Music Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sunoapi.org/api/v1/generate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 670854bb104468ab921c78a87139464b"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "customMode",
+              "value": "false"
+            },
+            {
+              "name": "instrumental",
+              "value": "true"
+            },
+            {
+              "name": "model",
+              "value": "=V5"
+            },
+            {
+              "name": "prompt",
+              "value": "{{ $json.Music_Prompt_Suno }}"
+            },
+            {
+              "name": "callBackUrl",
+              "value": "https://n8n.creatorflow.cloud/webhook/suno-callback"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        768,
+        16
+      ],
+      "id": "90071c84-c3e8-45cf-833d-c97cba325f44",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "amount": 120
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        16
+      ],
+      "id": "042df873-5f55-495b-b434-ffe2a9c8d079",
+      "name": "Wait",
+      "webhookId": "0068e0bb-83c7-42bf-8123-0af1844ce736"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06676a83-651c-475a-aa9b-8c5e188fdf5f",
+              "name": "audio_url",
+              "value": "={{ $json.audio_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1872,
+        16
+      ],
+      "id": "bb3e3353-9d51-4893-848b-cc4ed49ac653",
+      "name": "Return"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Music_Prompt_Suno",
+              "type": "any"
+            }
+          ]
+        }
+      },
+      "id": "d2aa21f9-9e40-4c09-b1fd-9a8e9bc4c2de",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        560,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 45
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        16
+      ],
+      "id": "de58eab5-5463-4ff0-b42c-c524e683d717",
+      "name": "Wait1",
+      "webhookId": "dd456e3c-676f-4d7b-b6be-4e7393bf17d9"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.sunoapi.org/api/v1/generate/record-info?taskId={{ $json.data.taskId }}\n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 670854bb104468ab921c78a87139464b"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1136,
+        16
+      ],
+      "id": "2f16dcec-9876-4ed5-913e-210a9c5a6677",
+      "name": "Generate Music"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.sunoapi.org/api/v1/generate/record-info?taskId={{ $json.data.taskId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 670854bb104468ab921c78a87139464b"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1504,
+        16
+      ],
+      "id": "2054ca24-5e2e-45a0-9bb1-0c0f0497bf22",
+      "name": "Generate Music Succes"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cek status\nconst status = items[0].json.data.status;\n\nif (status !== \"SUCCESS\") {\n  throw new Error(`Music generation not complete. Status: ${status}`);\n}\n\n// Extract audio URLs dari 2 tracks\nconst songs = items[0].json.data.response.sunoData;\n\nconst results = songs.map(song => ({\n  json: {\n    song_id: song.id,\n    title: song.title,\n    audio_url: song.audioUrl || song.streamAudioUrl,\n    stream_url: song.streamAudioUrl,\n    image_url: song.imageUrl,\n    duration: song.duration,\n    lyrics: song.prompt,\n    tags: song.tags\n  }\n}));\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        16
+      ],
+      "id": "c6ce4158-36f8-49a3-b616-26386c56d17e",
+      "name": "Convert file"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Generate Music Succes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Generate Music",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Music": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Music Succes": {
+      "main": [
+        [
+          {
+            "node": "Convert file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert file": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "eb4c5488-4225-478f-97b2-bdeb014161a1",
+  "meta": {
+    "instanceId": "46df59c59d2f5fd243e3e404bde18de7167832bd7f4bf9256e52cdcfe6e0689c"
+  },
+  "id": "SaXWgz3fGLXcUic5",
+  "tags": []
+}
